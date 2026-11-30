@@ -1,10 +1,56 @@
 package br.edu.taskmanager.service;
 import static org.junit.jupiter.api.Assertions.*; import static org.mockito.Mockito.*;
 import br.edu.taskmanager.dto.TaskRequest; import br.edu.taskmanager.entity.*; import br.edu.taskmanager.exception.TaskNotFoundException; import br.edu.taskmanager.repository.TaskRepository;
-import java.util.Optional; import org.junit.jupiter.api.*; import org.mockito.*;
+import java.util.List; import java.util.Optional; import org.junit.jupiter.api.*; import org.mockito.*;
 class TaskServiceTest {
  @Mock TaskRepository repository; @InjectMocks TaskService service;
  @BeforeEach void setup(){MockitoAnnotations.openMocks(this);}
+ @Test void shouldListAllTasksWhenNoFiltersAreProvided(){
+  when(repository.findAll()).thenReturn(List.of());
+
+  var result=service.findAll(null,null);
+
+  assertTrue(result.isEmpty());
+  verify(repository).findAll();
+ }
+ @Test void shouldFilterTasksByTitle(){
+  Task task=new Task("Estudar Copilot","Laboratório",TaskStatus.PENDING,TaskPriority.HIGH);
+  when(repository.findByTitleContainingIgnoreCase("copilot")).thenReturn(List.of(task));
+
+  var result=service.findAll("copilot",null);
+
+  assertEquals(1,result.size());
+  assertEquals(task.getTitle(),result.get(0).title());
+  assertEquals(task.getDescription(),result.get(0).description());
+  assertEquals(task.getStatus(),result.get(0).status());
+  assertEquals(task.getPriority(),result.get(0).priority());
+  verify(repository).findByTitleContainingIgnoreCase("copilot");
+ }
+ @Test void shouldFilterTasksByStatus(){
+  when(repository.findByStatus(TaskStatus.PENDING)).thenReturn(List.of());
+
+  var result=service.findAll(null,TaskStatus.PENDING);
+
+  assertTrue(result.isEmpty());
+  verify(repository).findByStatus(TaskStatus.PENDING);
+ }
+ @Test void shouldFilterTasksByTitleAndStatus(){
+  when(repository.findByTitleContainingIgnoreCaseAndStatus("copilot",TaskStatus.PENDING)).thenReturn(List.of());
+
+  var result=service.findAll("copilot",TaskStatus.PENDING);
+
+  assertTrue(result.isEmpty());
+  verify(repository).findByTitleContainingIgnoreCaseAndStatus("copilot",TaskStatus.PENDING);
+ }
+ @Test void shouldTreatBlankTitleAsNoTitleFilter(){
+  when(repository.findAll()).thenReturn(List.of());
+
+  var result=service.findAll("   ",null);
+
+  assertTrue(result.isEmpty());
+  verify(repository).findAll();
+  verify(repository,never()).findByTitleContainingIgnoreCase(anyString());
+ }
  @Test void shouldCreateTaskWhenInputIsValid(){
   TaskRequest request=new TaskRequest("Estudar Copilot","Laboratório",TaskStatus.PENDING,TaskPriority.HIGH);
   Task task=new Task(request.title(),request.description(),request.status(),request.priority());

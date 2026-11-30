@@ -1,5 +1,6 @@
 package br.edu.taskmanager.controller;
 
+import br.edu.taskmanager.entity.TaskStatus;
 import br.edu.taskmanager.service.TaskService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +9,9 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -19,6 +23,27 @@ class TaskControllerTest {
 
     @MockitoBean
     private TaskService taskService;
+
+    @Test
+    void shouldPassTitleAndStatusFiltersToService() throws Exception {
+        when(taskService.findAll("copilot", TaskStatus.PENDING)).thenReturn(java.util.List.of());
+
+        mockMvc.perform(get("/api/tasks")
+                        .param("title", "copilot")
+                        .param("status", "PENDING"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$").isArray());
+
+        verify(taskService).findAll("copilot", TaskStatus.PENDING);
+    }
+
+    @Test
+    void shouldReturn400ApiErrorWhenStatusIsInvalid() throws Exception {
+        mockMvc.perform(get("/api/tasks").param("status", "URGENT"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.errors.status").value("Valor inválido"));
+    }
 
     @Test
     void shouldReturn400WhenPriorityIsMissing() throws Exception {
